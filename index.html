@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="description" content="Pomodoro de Hidratación - Aplicación minimalista para recordarte beber agua">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Hidratación">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%23007AFF' width='180' height='180' rx='40'/><text x='50%' y='50%' font-size='80' font-weight='300' text-anchor='middle' dominant-baseline='middle' fill='white' font-family='system-ui'>💧</text></svg>">
+    <link rel="manifest" href="data:application/manifest+json,{%22name%22:%22Pomodoro%20de%20Hidrataci%C3%B3n%22,%22short_name%22:%22Hidrataci%C3%B3n%22,%22start_url%22:%22/%22,%22display%22:%22standalone%22,%22background_color%22:%22%23ffffff%22,%22theme_color%22:%22%23007AFF%22,%22icons%22:[{%22src%22:%22data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%23007AFF' width='192' height='192' rx='45'/><text x='50%' y='50%' font-size='100' font-weight='300' text-anchor='middle' dominant-baseline='middle' fill='white' font-family='system-ui'>💧</text></svg>%22,%22sizes%22:%22192x192%22,%22type%22:%22image/svg+xml%22,%22purpose%22:%22any%22}]}">
+    <title>Pomodoro de Hidratación</title>
+    <style>
+        :root {
+            --primary: #007AFF;
+            --secondary: #5AC8FA;
+            --background: #F5F5F7;
+            --card-bg: rgba(255, 255, 255, 0.7);
+            --card-border: rgba(255, 255, 255, 0.5);
+            --text-primary: #1D1D1D;
+            --text-secondary: #86868B;
+            --warning: #FF9500;
+            --success: #34C759;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #F5F5F7 0%, #ECECF1 100%);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* Glassmorphism Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 50%, rgba(0, 122, 255, 0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(90, 200, 250, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--card-border);
+            border-radius: 28px;
+            padding: 40px 30px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .title {
+            font-size: 28px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        /* Time Selector */
+        .time-selector {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .time-btn {
+            padding: 8px 16px;
+            border: 1px solid rgba(0, 122, 255, 0.3);
+            background: rgba(0, 122, 255, 0.05);
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--primary);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .time-btn:hover {
+            background: rgba(0, 122, 255, 0.1);
+            border-color: rgba(0, 122, 255, 0.5);
+        }
+
+        .time-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* Timer Display */
+        .timer-display {
+            font-size: 72px;
+            font-weight: 300;
+            letter-spacing: -2px;
+            color: var(--text-primary);
+            font-variant-numeric: tabular-nums;
+            font-feature-settings: "tnum";
+            transition: color 0.4s ease;
+            margin: 20px 0;
+        }
+
+        .timer-display.warning {
+            color: var(--warning);
+        }
+
+        /* Glass Container */
+        .glass-container {
+            position: relative;
+            width: 140px;
+            height: 220px;
+            margin: 20px 0;
+        }
+
+        #water-glass {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 12px 20px rgba(0, 122, 255, 0.15));
+        }
+
+        .water-level {
+            transition: height 0.1s linear, y 0.1s linear;
+        }
+
+        /* Status Text */
+        .status-text {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        /* Button */
+        .btn-refill {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 16px rgba(0, 122, 255, 0.3);
+            margin-top: 10px;
+        }
+
+        .btn-refill:hover {
+            background: #0051D5;
+            box-shadow: 0 6px 20px rgba(0, 122, 255, 0.4);
+        }
+
+        .btn-refill:active {
+            transform: scale(0.95);
+        }
+
+        /* Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            padding: 20px;
+        }
+
+        .modal.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--card-border);
+            border-radius: 28px;
+            padding: 40px 30px;
+            text-align: center;
+            max-width: 340px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            animation: modalSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .modal-emoji {
+            font-size: 56px;
+            margin-bottom: 16px;
+            animation: bounce 0.6s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .modal-text {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .btn-modal {
+            padding: 10px 24px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+        }
+
+        .btn-modal-primary {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3);
+        }
+
+        .btn-modal-primary:hover {
+            background: #0051D5;
+        }
+
+        .btn-modal-secondary {
+            background: rgba(0, 122, 255, 0.1);
+            color: var(--primary);
+            border: 1px solid rgba(0, 122, 255, 0.3);
+        }
+
+        .btn-modal-secondary:hover {
+            background: rgba(0, 122, 255, 0.15);
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .card {
+                padding: 32px 24px;
+                border-radius: 24px;
+            }
+
+            .timer-display {
+                font-size: 56px;
+            }
+
+            .title {
+                font-size: 24px;
+            }
+        }
+
+        /* Dark Mode Support */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --background: #1D1D1D;
+                --card-bg: rgba(30, 30, 30, 0.7);
+                --card-border: rgba(255, 255, 255, 0.1);
+                --text-primary: #F5F5F7;
+                --text-secondary: #86868B;
+            }
+
+            body {
+                background: linear-gradient(135deg, #1D1D1D 0%, #2C2C2E 100%);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <div class="title">Hidratación</div>
+                <div class="subtitle">Mantente hidratado</div>
+            </div>
+
+            <div class="time-selector">
+                <button class="time-btn active" data-minutes="30">30 min</button>
+                <button class="time-btn" data-minutes="60">60 min</button>
+                <button class="time-btn" data-minutes="120">120 min</button>
+                <button class="time-btn" data-minutes="180">180 min</button>
+            </div>
+
+            <div class="timer-display" id="timer">30:00</div>
+
+            <div class="glass-container">
+                <svg id="water-glass" viewBox="0 0 100 160" preserveAspectRatio="none">
+                    <defs>
+                        <clipPath id="glass-clip">
+                            <path d="M15,10 L85,10 L80,150 L20,150 Z" />
+                        </clipPath>
+
+                        <linearGradient id="water-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" style="stop-color:#00D4FF;stop-opacity:0.9" />
+                            <stop offset="100%" style="stop-color:#007AFF;stop-opacity:1" />
+                        </linearGradient>
+                    </defs>
+
+                    <!-- Glass Outline -->
+                    <path d="M15,10 L85,10 L80,150 L20,150 Z" fill="rgba(255,255,255,0.3)" stroke="rgba(255,255,255,0.5)" stroke-width="1.5" />
+
+                    <!-- Water Body -->
+                    <g clip-path="url(#glass-clip)">
+                        <rect id="water-body" class="water-level" x="0" y="10" width="100" height="140" fill="url(#water-gradient)" />
+                    </g>
+
+                    <!-- Glass Reflection -->
+                    <path d="M22,15 L28,15 L26,140 L23,140 Z" fill="white" fill-opacity="0.3" />
+                </svg>
+            </div>
+
+            <p class="status-text" id="status">Cuerpo hidratado al 100%</p>
+
+            <button class="btn-refill" id="refill-btn">Rellenar</button>
+        </div>
+    </div>
+
+    <!-- Modal Alert -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-emoji">💧</div>
+            <div class="modal-title">¡Hora de beber agua!</div>
+            <div class="modal-text">Has completado tu ciclo de hidratación. Recuerda mantenerte hidratado.</div>
+            <div class="modal-buttons">
+                <button class="btn-modal btn-modal-primary" id="modal-refill">Rellenar</button>
+                <button class="btn-modal btn-modal-secondary" id="modal-dismiss">Descartar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== CONFIG ====================
+        const GLASS_HEIGHT = 140;
+        const GLASS_Y_BASE = 10;
+
+        // ==================== STATE ====================
+        let totalSeconds = 30 * 60; // Default 30 minutes
+        let timeLeft = totalSeconds;
+        let isRunning = false;
+        let timerId = null;
+        let startTime = null;
+
+        // ==================== DOM ELEMENTS ====================
+        const timerEl = document.getElementById('timer');
+        const waterBody = document.getElementById('water-body');
+        const statusEl = document.getElementById('status');
+        const refillBtn = document.getElementById('refill-btn');
+        const modal = document.getElementById('modal');
+        const modalRefillBtn = document.getElementById('modal-refill');
+        const modalDismissBtn = document.getElementById('modal-dismiss');
+        const timeButtons = document.querySelectorAll('.time-btn');
+
+        // ==================== AUDIO ====================
+        const playNotificationSound = () => {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = ctx.currentTime;
+
+                // Create a pleasant notification sound
+                const osc1 = ctx.createOscillator();
+                const osc2 = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc1.type = 'sine';
+                osc2.type = 'sine';
+
+                osc1.frequency.setValueAtTime(523.25, now); // C5
+                osc2.frequency.setValueAtTime(659.25, now); // E5
+
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+
+                osc1.connect(gain);
+                osc2.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc1.start(now);
+                osc2.start(now);
+                osc1.stop(now + 0.6);
+                osc2.stop(now + 0.6);
+            } catch (e) {
+                console.log('Audio context not available');
+            }
+        };
+
+        // ==================== UI UPDATES ====================
+        const updateTimer = () => {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerEl.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+            // Warning color
+            if (timeLeft < 300 && timeLeft > 0) {
+                timerEl.classList.add('warning');
+            } else {
+                timerEl.classList.remove('warning');
+            }
+        };
+
+        const updateWaterLevel = () => {
+            const percentage = timeLeft / totalSeconds;
+            const waterHeight = GLASS_HEIGHT * percentage;
+            const waterY = GLASS_Y_BASE + (GLASS_HEIGHT - waterHeight);
+
+            waterBody.setAttribute('height', waterHeight);
+            waterBody.setAttribute('y', waterY);
+
+            const hydrationPercent = Math.round(percentage * 100);
+            statusEl.textContent = `Cuerpo hidratado al ${hydrationPercent}%`;
+        };
+
+        const updateUI = () => {
+            updateTimer();
+            updateWaterLevel();
+        };
+
+        // ==================== TIMER LOGIC ====================
+        const startTimer = () => {
+            if (isRunning) return;
+            isRunning = true;
+            startTime = Date.now() - (totalSeconds - timeLeft) * 1000;
+
+            timerId = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                timeLeft = Math.max(0, totalSeconds - elapsed);
+
+                updateUI();
+                saveState();
+
+                if (timeLeft === 0) {
+                    clearInterval(timerId);
+                    isRunning = false;
+                    showModal();
+                    playNotificationSound();
+                }
+            }, 100);
+        };
+
+        const pauseTimer = () => {
+            if (timerId) {
+                clearInterval(timerId);
+                isRunning = false;
+            }
+        };
+
+        const refill = () => {
+            pauseTimer();
+            timeLeft = totalSeconds;
+            updateUI();
+            saveState();
+            modal.classList.remove('show');
+        };
+
+        // ==================== MODAL ====================
+        const showModal = () => {
+            modal.classList.add('show');
+        };
+
+        const hideModal = () => {
+            modal.classList.remove('show');
+        };
+
+        // ==================== TIME SELECTOR ====================
+        timeButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (!isRunning) {
+                    timeButtons.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+
+                    const minutes = parseInt(btn.dataset.minutes);
+                    totalSeconds = minutes * 60;
+                    timeLeft = totalSeconds;
+                    updateUI();
+                    saveState();
+                }
+            });
+        });
+
+        // ==================== EVENT LISTENERS ====================
+        refillBtn.addEventListener('click', () => {
+            if (!isRunning) {
+                startTimer();
+            }
+        });
+
+        modalRefillBtn.addEventListener('click', refill);
+        modalDismissBtn.addEventListener('click', hideModal);
+
+        // ==================== PERSISTENCE ====================
+        const saveState = () => {
+            const state = {
+                totalSeconds,
+                timeLeft,
+                isRunning,
+                startTime,
+                savedAt: Date.now()
+            };
+            localStorage.setItem('hydration_state', JSON.stringify(state));
+        };
+
+        const loadState = () => {
+            const saved = localStorage.getItem('hydration_state');
+            if (saved) {
+                try {
+                    const state = JSON.parse(saved);
+                    const elapsed = Math.floor((Date.now() - state.savedAt) / 1000);
+
+                    totalSeconds = state.totalSeconds;
+                    timeLeft = Math.max(0, state.timeLeft - elapsed);
+
+                    // Update active button
+                    const minutes = totalSeconds / 60;
+                    timeButtons.forEach(btn => {
+                        if (parseInt(btn.dataset.minutes) === minutes) {
+                            btn.classList.add('active');
+                        } else {
+                            btn.classList.remove('active');
+                        }
+                    });
+
+                    updateUI();
+
+                    if (state.isRunning && timeLeft > 0) {
+                        startTimer();
+                    }
+                } catch (e) {
+                    console.log('Error loading state');
+                }
+            }
+        };
+
+        // ==================== PWA SERVICE WORKER ====================
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('data:application/javascript,' + encodeURIComponent(`
+                self.addEventListener('install', event => {
+                    self.skipWaiting();
+                });
+
+                self.addEventListener('activate', event => {
+                    event.waitUntil(clients.claim());
+                });
+
+                self.addEventListener('fetch', event => {
+                    if (event.request.method === 'GET') {
+                        event.respondWith(
+                            caches.match(event.request).then(response => {
+                                return response || fetch(event.request);
+                            }).catch(() => {
+                                return new Response('Offline');
+                            })
+                        );
+                    }
+                });
+            `)).catch(err => console.log('SW registration failed:', err));
+        }
+
+        // ==================== INIT ====================
+        loadState();
+        updateUI();
+    </script>
+</body>
+</html>
